@@ -36,6 +36,7 @@
   function setState(next) {
     state = next;
     card.dataset.state = next;
+    showButton.hidden = next !== 'hidden';
   }
 
   function pose() {
@@ -125,13 +126,18 @@
     if (previous && card.hasPointerCapture(previous.id)) card.releasePointerCapture(previous.id);
   }
 
-  function show() {
-    endPointer();
-    stopCardMotion();
+  function keepBottomInView() {
     const bottom = screen.getBoundingClientRect().bottom + 8;
     if (bottom > innerHeight) window.scrollBy({ top: bottom - innerHeight, behavior: 'instant' });
+  }
+
+  function show(event) {
+    endPointer();
+    stopCardMotion();
+    keepBottomInView();
     card.hidden = false;
     setState('entering');
+    if (event.detail === 0) card.focus({ preventScroll: true });
     startVisualMotion();
     if (reducedMotion.matches) {
       applyPose(rest);
@@ -233,9 +239,11 @@
     setState('exiting');
     const finalPose = { x: 0, y: Math.max(146, current.y), sx: .72, sy: .72, opacity: 0 };
     const finish = () => {
+      const restoreFocus = document.activeElement === card;
       card.hidden = true;
       resetVisualMotion();
       setState('hidden');
+      if (restoreFocus) showButton.focus({ preventScroll: true });
     };
     if (reducedMotion.matches) {
       finish();
@@ -270,6 +278,7 @@
   }
 
   showButton.addEventListener('click', show);
+  keepBottomInView();
   card.addEventListener('pointerdown', event => {
     if (!event.isPrimary || event.button !== 0 || pointer || state === 'exiting') return;
     const origin = press();

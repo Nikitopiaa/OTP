@@ -5,10 +5,11 @@
   --trigger-bar-height: calc(83px + env(safe-area-inset-bottom, 0px));
 }
 .trigger-show {
-  position: fixed;
-  z-index: 31;
-  top: calc(var(--sf-controls-top) + 56px);
-  left: var(--sf-controls-edge);
+  position: absolute;
+  z-index: 5;
+  bottom: calc(var(--trigger-bar-height) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
   min-height: 44px;
   border-radius: 24px;
   padding: 8px 20px;
@@ -18,6 +19,7 @@
   color: #fff;
   box-shadow: 0 3px 12px #0002;
 }
+.trigger-show[hidden] { display: none; }
 .trigger-offer {
   position: absolute;
   z-index: 5;
@@ -111,13 +113,6 @@
 .trigger-offer-copy strong { font-size: 16px; line-height: 20px; letter-spacing: -.1px; }
 .trigger-offer-chevron { flex: 0 0 16px; position: relative; }
 
-@media (max-width: 650px), (hover: none) and (pointer: coarse) {
-  .trigger-show {
-    top: var(--sf-controls-top);
-    left: 50%;
-    transform: translateX(-50%);
-  }
-}
 @media (max-width: 375px) {
   .trigger-offer-copy strong { font-size: 14px; line-height: 18px; }
   .trigger-offer-copy small { font-size: 11px; }
