@@ -97,7 +97,13 @@
 
   function startVisualMotion() {
     resetVisualMotion();
-    visualMotion.push(track(progress, 'width', [0, 9419.782], ['1px', '100%'], ['linear'], 1568));
+    const fill = track(progress, 'width', [0, 9419.782], ['1px', '100%'], ['linear'], 1568);
+    visualMotion.push(fill);
+    fill.finished.then(() => {
+      if (visualMotion.includes(fill)) hide(true);
+    }, () => {
+      // Showing or dismissing the offer replaces the previous progress animation.
+    });
     if (reducedMotion.matches) return;
 
     visualMotion.push(
@@ -218,8 +224,10 @@
     }
   }
 
-  function hide() {
+  function hide(automatic = false) {
+    if (state === 'hidden' || state === 'exiting') return;
     const current = pose();
+    endPointer();
     stopCardMotion();
     applyPose(current);
     setState('exiting');
@@ -233,11 +241,22 @@
       finish();
       return;
     }
-    const times = [0, 337.923];
+    // When the timer ends, reproduce the initial downward pull as well as the exit.
+    const times = automatic ? [0, 156, 493.923] : [0, 337.923];
+    const positions = [translate(current.x, current.y), translate(finalPose.x, finalPose.y)];
+    const scales = [scale(current.sx, current.sy), scale(.72)];
+    const opacities = [current.opacity, 0];
+    const curves = [easing.exit];
+    if (automatic) {
+      positions.splice(1, 0, translate(current.x, Math.min(finalPose.y, current.y + 16.64)));
+      scales.splice(1, 0, scale(Math.min(.965, current.sx), Math.min(.965, current.sy)));
+      opacities.splice(1, 0, Math.min(.91, current.opacity));
+      curves.unshift(easing.pull);
+    }
     playPhase([
-      track(card, 'translate', times, [translate(current.x, current.y), translate(finalPose.x, finalPose.y)], [easing.exit]),
-      track(card, 'transform', times, [scale(current.sx, current.sy), scale(.72)], [easing.exit]),
-      track(card, 'opacity', times, [current.opacity, 0], [easing.exit])
+      track(card, 'translate', times, positions, curves),
+      track(card, 'transform', times, scales, curves),
+      track(card, 'opacity', times, opacities, curves)
     ], finalPose, finish);
   }
 
