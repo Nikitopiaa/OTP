@@ -11,7 +11,8 @@
   const markerList = slider.querySelector('.home-banner-dots');
   const slots = new Map([...screen.querySelectorAll('[data-home-slot]')].map(slot => [slot.dataset.homeSlot, slot]));
   const layoutStatus = document.querySelector('#home-layout-status');
-  const storageKey = 'otp-home-offers-v1';
+  const triggerDemo = document.body.classList.contains('trigger-demo');
+  const storageKey = triggerDemo ? 'otp-trigger-background-offers-v1' : 'otp-home-offers-v2';
 
   const config = JSON.parse(document.querySelector('#home-offer-data').textContent);
   const settings = new Map([...controls.querySelectorAll('[data-home-setting]')].map(card => [card.dataset.homeSetting, card]));
@@ -19,12 +20,24 @@
   const editedImage = /^data:image\/(?:webp|png);base64,[A-Za-z0-9+/=]+$/;
   const savedText = (value, fallback, limit) => typeof value === 'string' ? value.slice(0, limit) : fallback;
   let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(storageKey)) || {}; } catch {}
+  try {
+    const stored = localStorage.getItem(storageKey);
+    if (stored !== null) {
+      saved = JSON.parse(stored) || {};
+    } else {
+      // Older versions shared the settings between both screens. Keep the
+      // configured content and layout, and start with each screen's visibility.
+      saved = JSON.parse(localStorage.getItem('otp-home-offers-v1')) || {};
+      for (const id of settings.keys()) {
+        if (saved[id]) delete saved[id].enabled;
+      }
+    }
+  } catch {}
 
   const entries = new Map(Object.entries(config.offers).map(([id, offer]) => {
     const initial = {
       section: offer.section,
-      enabled: true,
+      enabled: !triggerDemo || !settings.has(id),
       title: offer.title.replaceAll('<br>', '\n'),
       copy: (offer.copy || '').replaceAll('<br>', '\n'),
       showCopy: Boolean(offer.copy),
